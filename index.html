@@ -144,7 +144,9 @@
       .animate-solar-rotate,
       .animate-prism-float,
       .animate-star-twinkle,
-      .animate-halo-pulse {
+      .animate-halo-pulse,
+      .animate-reel-cut,
+      .animate-reel-flash {
         animation: none !important;
       }
       #cursorAura {
@@ -1773,7 +1775,6 @@
       const now = trailerAudioCtx.currentTime;
       const isCinemaMode = (chapterKey === 'All Mix' || chapterKey === 'Premiere Pro' || chapterKey === 'After Effects');
 
-      // Evolve musical movement every 4 steps (Intro -> Groove -> Lift -> Climax)
       const movement = Math.floor(step / 4) % 4;
 
       if (isCinemaMode && step % 2 === 0) {
@@ -1795,30 +1796,25 @@
         subOsc.stop(now + 0.7);
       }
 
-      // 4 distinct evolving melodic progressions that shift smoothly during the 25s showreel
       const movements = [
-        // Movement 1: Warm Ambient Opening
         [
           [261.63, 329.63, 392.00, 493.88],
           [220.00, 261.63, 329.63, 392.00],
           [174.61, 220.00, 261.63, 349.23],
           [196.00, 246.94, 293.66, 392.00]
         ],
-        // Movement 2: Uplifting Rhythmic Build
         [
           [293.66, 349.23, 440.00, 523.25],
           [246.94, 293.66, 392.00, 493.88],
           [261.63, 329.63, 392.00, 523.25],
           [220.00, 277.18, 329.63, 440.00]
         ],
-        // Movement 3: Emotional Cinema Theme
         [
           [174.61, 220.00, 261.63, 329.63],
           [196.00, 246.94, 293.66, 349.23],
           [220.00, 261.63, 329.63, 392.00],
           [261.63, 329.63, 392.00, 493.88]
         ],
-        // Movement 4: Grand Finale Climax
         [
           [261.63, 392.00, 493.88, 587.33],
           [220.00, 329.63, 440.00, 523.25],
@@ -1830,7 +1826,6 @@
       const activeProg = movements[movement];
       const chord = activeProg[step % activeProg.length];
 
-      // Warm harmonic pad + gentle bell arpeggio note on top
       chord.forEach((freq, idx) => {
         const osc = trailerAudioCtx.createOscillator();
         const gain = trailerAudioCtx.createGain();
@@ -1993,7 +1988,6 @@
       isTeaserAutoplaying = true;
       const btn = document.getElementById('teaserAutoBtn');
       if (btn) btn.innerHTML = '&#10074;&#10074; Playing 25s';
-      // 15 videos across 25 seconds = ~1.65s rapid cinema cut per video
       teaserAutoTimer = setInterval(nextTeaserChapter, 1650);
       trailerClockTimer = setInterval(() => {
         if (!isTeaserAutoplaying) return;
@@ -2042,7 +2036,7 @@
         : `Chapter 0${currentTeaserIdx + 1} / 0${SOFTWARE_CHAPTERS.length}`;
       heading.textContent = chapter.heading;
       summary.textContent = chapter.summary;
-      if (!isMixMode) {
+      if (!isMixMode && progress) {
         progress.style.width = `${((currentTeaserIdx + 1) / SOFTWARE_CHAPTERS.length) * 100}%`;
       }
 
@@ -2688,7 +2682,7 @@
     // -----------------------------------------------------------------------
     function loadPortfolioState() {
       const seedEl = document.getElementById('embeddedPortfolioSeed');
-      let seedData = { pin: '1234', profile: {}, projects: [] };
+      let seedData = { pin: '', profile: {}, projects: [] };
       try {
         seedData = JSON.parse(seedEl.textContent);
       } catch (e) {
@@ -2739,7 +2733,6 @@
       try {
         localStorage.setItem(STORAGE_META_KEY, JSON.stringify(appState));
       } catch (e) {
-        // Auto-recover from localStorage 5MB quota limit by trimming heavy inline video thumbnails
         try {
           const trimmedProjects = appState.projects.map(p => {
             const copy = { ...p };
@@ -2928,7 +2921,6 @@
       if (isSelfShot) score += 0.25;
       if (/\b(4k|uhd|master|brand|identity|logo|packaging|dieline|commercial|film|collection|wedding|campaign)\b/.test(lower)) score += 0.15;
       if (mediaType === 'video' || mediaType === 'pdf') score += 0.05;
-      // Subtle deterministic variation based on title length so ratings look authentic (4.6 to 5.0)
       const jitter = ((lower.length % 4) * 0.05);
       return Math.min(5.0, Number((score + jitter).toFixed(1)));
     }
@@ -2943,7 +2935,6 @@
       const lower = `${cleanTitle} ${cat} ${primaryCraft}`.toLowerCase();
       const sizeNote = (fileSize && fileSize !== 'Cloud Hosted') ? ` (${fileSize})` : '';
 
-      // Direct, grounded, human studio notes — zero robotic/AI boilerplate phrasing
       if (/\b(dress|fashion|apparel|collection|lookbook|boutique|garment|ethnic|couture|wear)\b/.test(lower)) {
         return `${cleanTitle || 'Apparel Lookbook'} — Multi-page garment & textile catalog prepared in ${tools}. Laid out on a structured editorial grid with fabric tone correction, clean spec callouts, and ${qual}${sizeNote} press output.`;
       }
@@ -2982,7 +2973,7 @@
 
     function upgradeLegacyProjectCaptions() {
       let updated = false;
-      appState.projects = appState.projects.map((p, idx) => {
+      appState.projects = appState.projects.map((p) => {
         const desc = (p.description || '').trim();
         const isBoilerplate =
           !desc ||
@@ -3780,21 +3771,6 @@
       activeObjectUrls = [];
     }
 
-    function setCategory(cat) {
-      currentCategory = cat;
-      visibleWorksLimit = 12;
-      document.querySelectorAll('.filter-btn').forEach(btn => {
-        if (btn.dataset.cat === cat) {
-          btn.classList.add('bg-espresso-900', 'text-alabaster', 'font-semibold', 'shadow-sm');
-          btn.classList.remove('bg-sand-100', 'text-espresso-800', 'font-medium');
-        } else {
-          btn.classList.remove('bg-espresso-900', 'text-alabaster', 'font-semibold', 'shadow-sm');
-          btn.classList.add('bg-sand-100', 'text-espresso-800', 'font-medium');
-        }
-      });
-      renderGallery();
-    }
-
     function selectSoftwareFolder(folderName) {
       if (currentSoftwareFolder === folderName) {
         closeSoftwareFolderView();
@@ -4077,8 +4053,9 @@
 
     function handleEmptyStateAction() {
       if (appState.projects.length > 0) {
-        document.getElementById('searchInput').value = '';
-        setCategory('All');
+        const searchInput = document.getElementById('searchInput');
+        if (searchInput) searchInput.value = '';
+        closeSoftwareFolderView();
         return;
       }
       if (isOwnerUnlocked) {
@@ -4627,9 +4604,12 @@
       localStorage.setItem(GITHUB_SYNC_KEY, JSON.stringify({ owner, repo, token, cloudName, uploadPreset }));
 
       const newPin = document.getElementById('newPinInput').value.trim();
-      if (newPin && newPin.length >= 4) {
+      if (newPin && newPin.length >= 4 && newPin !== '1234') {
         appState.pin = newPin;
         persistPortfolioState();
+      } else if (newPin === '1234') {
+        showToast('Default PIN 1234 is not allowed — enter a custom PIN.', 'error');
+        return;
       }
 
       closeSettingsModal();
@@ -4995,7 +4975,6 @@
       const selectedIds = new Set();
       const usedTopics = new Set();
 
-      // 1. Always honor owner's manually pinned projects first
       for (const p of pinned) {
         if (selected.length >= limit) break;
         selected.push(p);
@@ -5003,7 +4982,6 @@
         usedTopics.add(detectDistinctTopicKey(p));
       }
 
-      // 2. Pick only 1 highest-rated project per distinct topic so topics never repeat
       for (const p of unpinned) {
         if (selected.length >= limit) break;
         if (selectedIds.has(p.id)) continue;
@@ -5015,7 +4993,6 @@
         }
       }
 
-      // 3. Only fill remaining slots if total distinct topics are fewer than limit
       if (selected.length < limit) {
         for (const p of unpinned) {
           if (selected.length >= limit) break;
@@ -5106,7 +5083,6 @@
       const { excludedIds } = getTopCuratedSelection();
       await renderCuratedTierSections();
 
-      // Only open the folder grid when user explicitly clicks a folder OR searches
       if (currentSoftwareFolder === 'None' && !searchQuery) {
         if (folderView) folderView.classList.add('hidden');
         return;
@@ -5114,7 +5090,6 @@
 
       if (folderView && folderGrid) {
         folderView.classList.remove('hidden');
-        // Exclude all Top 7, Top 10 & Pinned projects so they NEVER repeat inside folders
         let folderItems = appState.projects
           .filter(p => !excludedIds.has(p.id))
           .sort((a, b) => (Number(b.rating) || 4.8) - (Number(a.rating) || 4.8) || (a.order || 999) - (b.order || 999));
@@ -5532,8 +5507,6 @@
     }
 
     // -----------------------------------------------------------------------
-    // KEYBOARD SHORTCUTS, SCROLL PROGRESS & AMBIENT CURSOR PARALLAX
-    // -----------------------------------------------------------------------
     // KEYBOARD SHORTCUTS, SOURCE PROTECTION & AMBIENT CURSOR PARALLAX
     // -----------------------------------------------------------------------
     document.addEventListener('contextmenu', (e) => {
@@ -5621,20 +5594,34 @@
       });
     }
 
-    document.addEventListener('DOMContentLoaded', async () => {
+    document.addEventListener('DOMContentLoaded', () => {
       const staleToasts = document.getElementById('toastContainer');
       if (staleToasts) staleToasts.innerHTML = '';
-      await initIndexedDB();
+
+      // Instant 0ms synchronous first paint (no blocking await)
       loadPortfolioState();
-      if (appState.projects.length === 0) {
-        await recoverProjectsFromGitHubHistory();
-      }
       upgradeLegacyProjectCaptions();
       renderProfile();
       applyLanguageToPage();
       renderSoftwareTeaser();
       startTeaserAutoplay();
       initSignatureBackdropMotion();
+
+      // Background IndexedDB hydration & fallback history recovery
+      initIndexedDB().then(() => {
+        if (Array.isArray(appState.projects) && appState.projects.length > 0) {
+          renderGallery();
+          renderSoftwareTeaser();
+        }
+      });
+
+      if (!Array.isArray(appState.projects) || appState.projects.length === 0) {
+        recoverProjectsFromGitHubHistory().then((recovered) => {
+          if (recovered) {
+            updateWorksCounter();
+          }
+        });
+      }
     });
   </script>
 </body>
