@@ -111,12 +111,12 @@
       50% { opacity: 0.85; }
     }
     @keyframes reelZoomCut {
-      0% { opacity: 0.25; transform: scale(1.16) translate3d(-1.5%, 0, 0); filter: contrast(1.08) saturate(1.12); }
+      0% { opacity: 0.25; transform: scale(1.14) translate3d(-1.2%, 0, 0); filter: contrast(1.06) saturate(1.1); }
       15% { opacity: 1; }
-      100% { opacity: 1; transform: scale(1.02) translate3d(1.5%, -1%, 0); filter: contrast(1.04) saturate(1.06); }
+      100% { opacity: 1; transform: scale(1.02) translate3d(1.2%, -0.8%, 0); filter: contrast(1.03) saturate(1.05); }
     }
     @keyframes reelFlashPulse {
-      0% { opacity: 0.65; }
+      0% { opacity: 0.55; }
       100% { opacity: 0; }
     }
     .animate-reel-cut {
@@ -685,7 +685,7 @@
             </button>
           </div>
 
-          <!-- OPENED FOLDER CONTENTS (ONLY OPENS WHEN USER CLICKS A FOLDER OR TYPES A SEARCH) -->
+          <!-- OPENED FOLDER CONTENTS -->
           <div id="activeFolderView" class="hidden pt-6 border-t border-sand-300 space-y-5">
             <div class="flex flex-wrap items-center justify-between gap-3">
               <div>
@@ -1465,7 +1465,7 @@
         <div class="p-3.5 rounded-2xl bg-amber-50 border border-amber-300 space-y-2">
           <span class="text-xs font-bold text-espresso-900 block">Recover Missing Works from GitHub History</span>
           <p class="text-[11px] text-espresso-700 leading-relaxed">
-            If your 44 works ever disappear after pasting a new template, click below to automatically pull your previous commit's projects &amp; Resume back from GitHub!
+            If your works ever disappear after pasting a new template, click below to automatically pull your previous commit's projects &amp; Resume back from GitHub!
           </p>
           <button type="button" onclick="recoverProjectsFromGitHubHistory()"
             class="w-full py-2 px-3 rounded-xl bg-espresso-900 hover:bg-bronze-500 text-alabaster text-xs font-bold transition-colors">
@@ -1598,7 +1598,7 @@
     let dbInstance = null;
     let isOwnerUnlocked = false;
     let currentSoftwareFolder = 'None';
-    let currentLang = localStorage.getItem(STORAGE_LANG_KEY) || 'en';
+    let currentLang = 'en';
     let currentUploadSource = 'local';
     let pendingLocalFile = null;
     let pendingResumeFile = null;
@@ -2057,16 +2057,17 @@
 
       if (featuredProject) {
         let previewUrl = '';
-        if (featuredProject.sourceType === 'embedded-data' && featuredProject.embeddedDataUrl) {
+        if (featuredProject.sourceType === 'embedded-data' && featuredProject.embeddedDataUrl && isSafeUrl(featuredProject.embeddedDataUrl)) {
           previewUrl = featuredProject.embeddedDataUrl;
-        } else if (featuredProject.sourceType === 'local') {
+        } else if (featuredProject.sourceType === 'local' && dbInstance) {
           const blob = await getBlobFromIndexedDB(featuredProject.id);
           if (blob) {
             previewUrl = URL.createObjectURL(blob);
             activeObjectUrls.push(previewUrl);
           }
         } else if (featuredProject.sourceType === 'link') {
-          previewUrl = getSmartThumbnailUrl(featuredProject) || featuredProject.externalUrl;
+          const thumb = getSmartThumbnailUrl(featuredProject) || featuredProject.externalUrl;
+          if (thumb && isSafeUrl(thumb)) previewUrl = thumb;
         }
 
         const isDirectVideoFile = featuredProject.mediaType === 'video' && (
@@ -2089,7 +2090,7 @@
           mediaHtml = `
             <div class="relative w-full h-full min-h-[280px] sm:min-h-[340px] flex items-center justify-center bg-espresso-900">
               ${fallbackPosterHtml}
-              <video src="${previewUrl}" autoplay muted loop playsinline onerror="this.remove()"
+              <video src="${escapeHTML(previewUrl)}" autoplay muted loop playsinline onerror="this.remove()"
                 class="absolute inset-0 w-full h-full object-cover opacity-95 animate-reel-cut"></video>
               <div class="absolute inset-0 bg-white/30 pointer-events-none animate-reel-flash"></div>
             </div>`;
@@ -2097,7 +2098,7 @@
           mediaHtml = `
             <div class="relative w-full h-full min-h-[280px] sm:min-h-[340px] flex items-center justify-center bg-espresso-900">
               ${fallbackPosterHtml}
-              <img src="${previewUrl}" alt="${escapeHTML(featuredProject.title)}"
+              <img src="${escapeHTML(previewUrl)}" alt="${escapeHTML(featuredProject.title)}"
                 onerror="this.remove()"
                 class="absolute inset-0 w-full h-full object-cover opacity-95 animate-reel-cut" />
               <div class="absolute inset-0 bg-white/30 pointer-events-none animate-reel-flash"></div>
@@ -2138,7 +2139,7 @@
                 class="px-3 py-2 rounded-xl bg-white/15 hover:bg-white/25 text-white text-xs font-bold backdrop-blur-md transition-colors">
                 Next &rsaquo;
               </button>
-              <button type="button" onclick="openLightbox('${featuredProject.id}')"
+              <button type="button" onclick="openLightbox('${escapeHTML(featuredProject.id)}')"
                 class="px-4 py-2 rounded-xl bg-alabaster hover:bg-amber-300 text-espresso-900 text-xs font-bold transition-colors">
                 Open Work &rarr;
               </button>
@@ -2589,6 +2590,31 @@
       return (I18N[currentLang] && I18N[currentLang][key]) || I18N.en[key] || key;
     }
 
+    function safeGetLocalStorage(key) {
+      try {
+        return window.localStorage ? window.localStorage.getItem(key) : null;
+      } catch (e) {
+        return null;
+      }
+    }
+
+    function safeSetLocalStorage(key, val) {
+      try {
+        if (window.localStorage) window.localStorage.setItem(key, val);
+      } catch (e) {}
+    }
+
+    function isSafeUrl(url) {
+      if (!url || typeof url !== 'string') return false;
+      const trimmed = url.trim();
+      if (/^https?:\/\//i.test(trimmed)) return true;
+      if (/^\.\/[a-zA-Z0-9_./-]+$/.test(trimmed)) return true;
+      if (/^data:image\/(png|jpeg|jpg|webp|gif);base64,[a-zA-Z0-9+/=]+$/i.test(trimmed)) return true;
+      if (/^data:application\/pdf;base64,[a-zA-Z0-9+/=]+$/i.test(trimmed)) return true;
+      if (/^data:video\/(mp4|webm|ogg);base64,[a-zA-Z0-9+/=]+$/i.test(trimmed)) return true;
+      return false;
+    }
+
     function applyLanguageToPage() {
       const sel1 = document.getElementById('languageSelector');
       const sel2 = document.getElementById('lbLanguageSelector');
@@ -2616,7 +2642,7 @@
       if (!I18N[lang]) return;
       stopStoryNarration();
       currentLang = lang;
-      localStorage.setItem(STORAGE_LANG_KEY, lang);
+      safeSetLocalStorage(STORAGE_LANG_KEY, lang);
       applyLanguageToPage();
     }
 
@@ -2629,18 +2655,22 @@
           resolve(null);
           return;
         }
-        const request = indexedDB.open(DB_NAME, DB_VERSION);
-        request.onupgradeneeded = (event) => {
-          const db = event.target.result;
-          if (!db.objectStoreNames.contains(STORE_NAME)) {
-            db.createObjectStore(STORE_NAME, { keyPath: 'id' });
-          }
-        };
-        request.onsuccess = (event) => {
-          dbInstance = event.target.result;
-          resolve(dbInstance);
-        };
-        request.onerror = () => resolve(null);
+        try {
+          const request = window.indexedDB.open(DB_NAME, DB_VERSION);
+          request.onupgradeneeded = (event) => {
+            const db = event.target.result;
+            if (!db.objectStoreNames.contains(STORE_NAME)) {
+              db.createObjectStore(STORE_NAME, { keyPath: 'id' });
+            }
+          };
+          request.onsuccess = (event) => {
+            dbInstance = event.target.result;
+            resolve(dbInstance);
+          };
+          request.onerror = () => resolve(null);
+        } catch (e) {
+          resolve(null);
+        }
       });
     }
 
@@ -2658,27 +2688,35 @@
     function getBlobFromIndexedDB(id) {
       return new Promise((resolve) => {
         if (!dbInstance) return resolve(null);
-        const tx = dbInstance.transaction([STORE_NAME], 'readonly');
-        const store = tx.objectStore(STORE_NAME);
-        const req = store.get(id);
-        req.onsuccess = () => resolve(req.result ? req.result.blob : null);
-        req.onerror = () => resolve(null);
+        try {
+          const tx = dbInstance.transaction([STORE_NAME], 'readonly');
+          const store = tx.objectStore(STORE_NAME);
+          const req = store.get(id);
+          req.onsuccess = () => resolve(req.result ? req.result.blob : null);
+          req.onerror = () => resolve(null);
+        } catch (e) {
+          resolve(null);
+        }
       });
     }
 
     function deleteBlobFromIndexedDB(id) {
       return new Promise((resolve) => {
         if (!dbInstance) return resolve(false);
-        const tx = dbInstance.transaction([STORE_NAME], 'readwrite');
-        const store = tx.objectStore(STORE_NAME);
-        const req = store.delete(id);
-        req.onsuccess = () => resolve(true);
-        req.onerror = () => resolve(false);
+        try {
+          const tx = dbInstance.transaction([STORE_NAME], 'readwrite');
+          const store = tx.objectStore(STORE_NAME);
+          const req = store.delete(id);
+          req.onsuccess = () => resolve(true);
+          req.onerror = () => resolve(false);
+        } catch (e) {
+          resolve(false);
+        }
       });
     }
 
     // -----------------------------------------------------------------------
-    // LOAD & PERSIST PORTFOLIO METADATA
+    // LOAD & PERSIST PORTFOLIO METADATA (EMBEDDED SEED FIRST FOR ALL VISITORS)
     // -----------------------------------------------------------------------
     function loadPortfolioState() {
       const seedEl = document.getElementById('embeddedPortfolioSeed');
@@ -2689,31 +2727,35 @@
         console.error('Seed parse error:', e);
       }
 
-      const savedRaw = localStorage.getItem(STORAGE_META_KEY);
+      const seedProjects = Array.isArray(seedData.projects) ? seedData.projects : [];
+      const cleanSeedPin = (seedData.pin && seedData.pin !== '1234') ? seedData.pin : '';
+
+      const savedRaw = safeGetLocalStorage(STORAGE_META_KEY);
       if (savedRaw) {
         try {
           const parsed = JSON.parse(savedRaw);
           const localProjects = Array.isArray(parsed.projects) ? parsed.projects : [];
-          const seedProjects = Array.isArray(seedData.projects) ? seedData.projects : [];
 
           const mergedMap = new Map();
           seedProjects.forEach(p => mergedMap.set(p.id, p));
           localProjects.forEach(p => {
-            const existingSeed = mergedMap.get(p.id);
-            if (existingSeed && p.sourceType === 'local' && existingSeed.sourceType !== 'local') {
-              mergedMap.set(p.id, existingSeed);
-            } else {
+            if (!mergedMap.has(p.id)) {
               mergedMap.set(p.id, p);
+            } else {
+              const seedItem = mergedMap.get(p.id);
+              if (p.sourceType === 'link' && p.externalUrl) {
+                mergedMap.set(p.id, { ...seedItem, ...p });
+              }
             }
           });
 
           const resolvedPin = (parsed.pin && parsed.pin !== '1234')
             ? parsed.pin
-            : ((seedData.pin && seedData.pin !== '1234') ? seedData.pin : '');
+            : cleanSeedPin;
 
           appState = {
             pin: resolvedPin,
-            profile: { ...seedData.profile, ...(parsed.profile || {}) },
+            profile: { ...(parsed.profile || {}), ...seedData.profile },
             projects: Array.from(mergedMap.values())
           };
           return;
@@ -2724,14 +2766,15 @@
 
       appState = {
         ...seedData,
-        pin: (seedData.pin && seedData.pin !== '1234') ? seedData.pin : ''
+        pin: cleanSeedPin,
+        projects: seedProjects
       };
       persistPortfolioState();
     }
 
     function persistPortfolioState() {
       try {
-        localStorage.setItem(STORAGE_META_KEY, JSON.stringify(appState));
+        safeSetLocalStorage(STORAGE_META_KEY, JSON.stringify(appState));
       } catch (e) {
         try {
           const trimmedProjects = appState.projects.map(p => {
@@ -2746,7 +2789,7 @@
             return copy;
           });
           appState.projects = trimmedProjects;
-          localStorage.setItem(STORAGE_META_KEY, JSON.stringify(appState));
+          safeSetLocalStorage(STORAGE_META_KEY, JSON.stringify(appState));
         } catch (innerErr) {
           console.warn('Storage quota warning:', innerErr);
         }
@@ -3406,7 +3449,7 @@
     // PROFILE DETAILS & CONTACT RENDERING
     // -----------------------------------------------------------------------
     function renderProfile() {
-      const p = appState.profile;
+      const p = appState.profile || {};
       const cleanDigits = (p.phone || '+917974871219').replace(/\D/g, '');
       const waUrl = `https://wa.me/${cleanDigits}?text=${encodeURIComponent('Hello Shriyansh, I viewed your portfolio and would like to discuss a project.')}`;
 
@@ -3447,7 +3490,7 @@
         { label: 'Behance / Drive Archive', url: p.behance }
       ];
       socials.forEach(s => {
-        if (s.url && s.url.trim()) {
+        if (s.url && s.url.trim() && isSafeUrl(s.url.trim())) {
           const a = document.createElement('a');
           a.href = s.url.trim();
           a.target = '_blank';
@@ -3559,7 +3602,7 @@
     async function openResumeViewer() {
       const p = appState.profile || {};
       let resumeSrc = (p.resumeUrl || '').trim();
-      if (!resumeSrc && p.hasLocalResume) {
+      if (!resumeSrc && p.hasLocalResume && dbInstance) {
         const blob = await getBlobFromIndexedDB('owner-resume-cv');
         if (blob) {
           resumeSrc = URL.createObjectURL(blob);
@@ -3606,8 +3649,7 @@
       mediaContainer.innerHTML = '';
       actionBox.innerHTML = '';
 
-      if (resumeSrc) {
-        let embedSrc = resumeSrc;
+      if (resumeSrc && (isSafeUrl(resumeSrc) || resumeSrc.startsWith('blob:'))) {
         const isImageAsset = /\.(jpg|jpeg|png|webp|gif)(\?.*)?$/i.test(resumeSrc) || resumeSrc.startsWith('data:image/') || p.resumeMediaType === 'image';
         const driveId = extractGoogleDriveId(resumeSrc);
 
@@ -3615,11 +3657,11 @@
           const finalImgSrc = driveId ? `https://drive.google.com/thumbnail?id=${driveId}&sz=w2000` : resumeSrc;
           mediaContainer.innerHTML = `
             <div class="w-full h-full max-h-[560px] overflow-y-auto bg-espresso-900 p-3 flex items-start justify-center">
-              <img src="${finalImgSrc}" alt="Shriyansh Garg Official Resume" class="w-full max-w-2xl h-auto rounded-xl shadow-lg bg-white" />
+              <img src="${escapeHTML(finalImgSrc)}" alt="Shriyansh Garg Official Resume" class="w-full max-w-2xl h-auto rounded-xl shadow-lg bg-white" />
             </div>`;
         } else if (driveId) {
-          embedSrc = `https://drive.google.com/file/d/${driveId}/preview`;
-          mediaContainer.innerHTML = `<iframe src="${embedSrc}" class="w-full h-[460px] sm:h-[560px] bg-white border-0" allow="autoplay"></iframe>`;
+          const embedSrc = `https://drive.google.com/file/d/${driveId}/preview`;
+          mediaContainer.innerHTML = `<iframe src="${escapeHTML(embedSrc)}" class="w-full h-[460px] sm:h-[560px] bg-white border-0" allow="autoplay"></iframe>`;
         } else {
           const resolvedDirectUrl = new URL(resumeSrc, window.location.href).href;
           const isCloudinaryPdf = resolvedDirectUrl.includes('res.cloudinary.com') && /\.pdf(\?.*)?$/i.test(resolvedDirectUrl);
@@ -3632,7 +3674,7 @@
               const pgUrl = pg === 1
                 ? `${baseAssetUrl}.jpg`
                 : `${baseAssetUrl.replace('/image/upload/', `/image/upload/pg_${pg}/`)}.jpg`;
-              return `<img src="${pgUrl}" alt="Resume Page ${pg}"
+              return `<img src="${escapeHTML(pgUrl)}" alt="Resume Page ${pg}"
                 onerror="this.remove()"
                 class="w-full max-w-2xl h-auto rounded-xl shadow-xl bg-white" />`;
             }).join('');
@@ -3644,12 +3686,12 @@
           } else {
             mediaContainer.innerHTML = `
               <div class="w-full h-full flex flex-col bg-white">
-                <iframe src="${resolvedDirectUrl}#toolbar=1&navpanes=0" class="w-full h-[460px] sm:h-[560px] bg-white border-0"></iframe>
+                <iframe src="${escapeHTML(resolvedDirectUrl)}#toolbar=1&navpanes=0" class="w-full h-[460px] sm:h-[560px] bg-white border-0"></iframe>
               </div>`;
           }
         }
         actionBox.innerHTML = `
-          <a href="${resumeSrc}" target="_blank" rel="noopener noreferrer" download="Shriyansh_Garg_Resume"
+          <a href="${escapeHTML(resumeSrc)}" target="_blank" rel="noopener noreferrer" download="Shriyansh_Garg_Resume"
             class="w-full py-2.5 px-4 rounded-xl bg-espresso-900 hover:bg-bronze-500 text-alabaster text-xs font-bold text-center transition-colors">
             Open / Download Official Resume &nearr;
           </a>`;
@@ -3915,26 +3957,28 @@
       actionBox.innerHTML = '';
 
       let mediaUrl = '';
-      let downloadFilename = `${proj.title.replace(/[^a-z0-9]/gi, '_')}`;
+      const downloadFilename = `${proj.title.replace(/[^a-z0-9]/gi, '_')}`;
 
-      if (proj.sourceType === 'embedded-data' && proj.embeddedDataUrl) {
+      if (proj.sourceType === 'embedded-data' && proj.embeddedDataUrl && isSafeUrl(proj.embeddedDataUrl)) {
         mediaUrl = proj.embeddedDataUrl;
-      } else if (proj.sourceType === 'local') {
+      } else if (proj.sourceType === 'local' && dbInstance) {
         const blob = await getBlobFromIndexedDB(proj.id);
         if (blob) {
           mediaUrl = URL.createObjectURL(blob);
           activeObjectUrls.push(mediaUrl);
         }
-      } else if (proj.sourceType === 'link') {
+      } else if (proj.sourceType === 'link' && proj.externalUrl && isSafeUrl(proj.externalUrl)) {
         mediaUrl = proj.externalUrl;
       }
 
       if (proj.mediaType === 'video') {
         if (proj.sourceType === 'local' || proj.sourceType === 'embedded-data' || /\.(mp4|webm|mov)(\?|$)/i.test(mediaUrl)) {
-          mediaContainer.innerHTML = `<video src="${mediaUrl}" controls autoplay playsinline class="w-full max-h-[72vh] bg-black"></video>`;
-        } else {
+          mediaContainer.innerHTML = `<video src="${escapeHTML(mediaUrl)}" controls autoplay playsinline class="w-full max-h-[72vh] bg-black"></video>`;
+        } else if (mediaUrl) {
           const embedUrl = getSmartEmbedUrl(mediaUrl, 'video');
-          mediaContainer.innerHTML = `<iframe src="${embedUrl}" class="w-full h-[360px] sm:h-[480px] border-0" allow="autoplay; fullscreen" allowfullscreen></iframe>`;
+          mediaContainer.innerHTML = `<iframe src="${escapeHTML(embedUrl)}" class="w-full h-[360px] sm:h-[480px] border-0" allow="autoplay; fullscreen" allowfullscreen></iframe>`;
+        } else {
+          mediaContainer.innerHTML = `<div class="p-8 text-center text-alabaster">${escapeHTML(proj.title)}</div>`;
         }
       } else if (proj.mediaType === 'pdf') {
         const isDrive = Boolean(extractGoogleDriveId(mediaUrl));
@@ -3942,7 +3986,7 @@
           const embedUrl = getSmartEmbedUrl(mediaUrl, 'pdf');
           mediaContainer.innerHTML = `
             <div class="w-full h-full flex flex-col bg-white">
-              <iframe src="${embedUrl}" class="w-full h-[430px] sm:h-[540px] bg-white border-0" allow="autoplay"></iframe>
+              <iframe src="${escapeHTML(embedUrl)}" class="w-full h-[430px] sm:h-[540px] bg-white border-0" allow="autoplay"></iframe>
             </div>`;
         } else if (mediaUrl) {
           const resolvedPdfUrl = proj.sourceType === 'link' ? new URL(mediaUrl, window.location.href).href : mediaUrl;
@@ -3956,7 +4000,7 @@
               const pgUrl = pg === 1
                 ? `${baseAssetUrl}.jpg`
                 : `${baseAssetUrl.replace('/image/upload/', `/image/upload/pg_${pg}/`)}.jpg`;
-              return `<img src="${pgUrl}" alt="${escapeHTML(proj.title)} — Page ${pg}"
+              return `<img src="${escapeHTML(pgUrl)}" alt="${escapeHTML(proj.title)} — Page ${pg}"
                 onerror="this.remove()"
                 class="w-full max-w-2xl h-auto rounded-xl shadow-xl bg-white" />`;
             }).join('');
@@ -3971,7 +4015,7 @@
           } else {
             mediaContainer.innerHTML = `
               <div class="w-full h-full flex flex-col bg-white">
-                <iframe src="${resolvedPdfUrl}#toolbar=1&navpanes=0" class="w-full h-[430px] sm:h-[540px] bg-white border-0"></iframe>
+                <iframe src="${escapeHTML(resolvedPdfUrl)}#toolbar=1&navpanes=0" class="w-full h-[430px] sm:h-[540px] bg-white border-0"></iframe>
               </div>`;
           }
         } else {
@@ -3986,7 +4030,7 @@
           </div>`;
       } else {
         let imgSrc = mediaUrl;
-        if (proj.sourceType === 'link') {
+        if (proj.sourceType === 'link' && mediaUrl) {
           if (extractGoogleDriveId(mediaUrl)) {
             imgSrc = getSmartEmbedUrl(mediaUrl, 'image');
           } else if (mediaUrl.includes('res.cloudinary.com') && /\.pdf(\?.*)?$/i.test(mediaUrl)) {
@@ -3996,8 +4040,8 @@
           }
         }
         if (imgSrc) {
-          mediaContainer.innerHTML = `<img src="${imgSrc}" alt="${escapeHTML(proj.title)}" class="max-h-[72vh] w-auto object-contain"
-            onerror="this.onerror=null; this.src='${escapeHTML(proj.customThumbUrl || '')}';" />`;
+          mediaContainer.innerHTML = `<img src="${escapeHTML(imgSrc)}" alt="${escapeHTML(proj.title)}" class="max-h-[72vh] w-auto object-contain"
+            onerror="this.onerror=null; this.src='';" />`;
         } else {
           mediaContainer.innerHTML = `<div class="p-8 text-center text-alabaster">${escapeHTML(proj.title)}</div>`;
         }
@@ -4006,22 +4050,22 @@
       if (mediaUrl) {
         if (proj.sourceType === 'local' || proj.sourceType === 'embedded-data') {
           actionBox.innerHTML += `
-            <a href="${mediaUrl}" download="${downloadFilename}"
+            <a href="${escapeHTML(mediaUrl)}" download="${escapeHTML(downloadFilename)}"
               class="w-full py-2.5 px-4 rounded-xl bg-espresso-900 hover:bg-bronze-500 text-alabaster text-xs font-bold text-center transition-colors">
               ${escapeHTML(t('downloadAssetBtn'))}
             </a>`;
         } else {
           actionBox.innerHTML += `
-            <a href="${mediaUrl}" target="_blank" rel="noopener noreferrer"
+            <a href="${escapeHTML(mediaUrl)}" target="_blank" rel="noopener noreferrer"
               class="w-full py-2.5 px-4 rounded-xl bg-espresso-900 hover:bg-bronze-500 text-alabaster text-xs font-bold text-center transition-colors">
               ${escapeHTML(t('openFullBtn'))} &nearr;
             </a>`;
         }
       }
 
-      if (proj.folderUrl && proj.folderUrl.trim()) {
+      if (proj.folderUrl && proj.folderUrl.trim() && isSafeUrl(proj.folderUrl.trim())) {
         actionBox.innerHTML += `
-          <a href="${proj.folderUrl.trim()}" target="_blank" rel="noopener noreferrer"
+          <a href="${escapeHTML(proj.folderUrl.trim())}" target="_blank" rel="noopener noreferrer"
             class="w-full py-2.5 px-4 rounded-xl bg-bronze-100 hover:bg-bronze-500 hover:text-white text-bronze-600 text-xs font-bold text-center transition-colors">
             ${escapeHTML(t('openProjectFolderBtn'))} &nearr;
           </a>`;
@@ -4082,6 +4126,9 @@
 
     function closePinModal() {
       document.getElementById('pinModal').classList.add('hidden');
+      document.getElementById('pinInput').value = '';
+      const customInp = document.getElementById('setupCustomPinInput');
+      if (customInp) customInp.value = '';
     }
 
     function saveFirstTimeOwnerPin() {
@@ -4335,7 +4382,7 @@
             if (cfg.cloudName && cfg.uploadPreset && pendingLocalFile.size > 2 * 1024 * 1024 && pendingLocalFile.size <= 98 * 1024 * 1024) {
               saveBtn.textContent = 'Uploading to Cloud CDN...';
               const cdnUrl = await uploadBlobToCloudinary(pendingLocalFile, pendingLocalFile.name, cfg.cloudName, cfg.uploadPreset);
-              if (cdnUrl) {
+              if (cdnUrl && isSafeUrl(cdnUrl)) {
                 projectObj.mediaType = mType;
                 projectObj.sourceType = 'link';
                 projectObj.externalUrl = cdnUrl;
@@ -4386,13 +4433,21 @@
           if (!/^https?:\/\//i.test(extUrl) && !extUrl.startsWith('./')) {
             extUrl = 'https://' + extUrl;
           }
+          if (!isSafeUrl(extUrl)) {
+            showToast('Please enter a valid http(s) or relative media URL.', 'error');
+            saveBtn.disabled = false;
+            saveBtn.textContent = 'Save & Publish';
+            return;
+          }
           const chosenLinkType = document.getElementById('linkMediaType').value;
           const autoIsPdf = /\.pdf(\?|$|#)/i.test(extUrl) || /\b(pdf|brochure|catalog|catalogue|dossier|lookbook|collection)\b/i.test(title);
+          const rawThumb = document.getElementById('customThumbUrl').value.trim();
+          const rawFolder = document.getElementById('projectFolderUrl').value.trim();
           projectObj.sourceType = 'link';
           projectObj.mediaType = (chosenLinkType === 'video' && autoIsPdf) ? 'pdf' : chosenLinkType;
           projectObj.externalUrl = extUrl;
-          projectObj.customThumbUrl = document.getElementById('customThumbUrl').value.trim();
-          projectObj.folderUrl = document.getElementById('projectFolderUrl').value.trim();
+          projectObj.customThumbUrl = isSafeUrl(rawThumb) ? rawThumb : '';
+          projectObj.folderUrl = isSafeUrl(rawFolder) ? rawFolder : '';
           projectObj.embeddedDataUrl = '';
         }
 
@@ -4446,7 +4501,7 @@
     function openProfileModal() {
       if (!isOwnerUnlocked) return;
       pendingResumeFile = null;
-      const p = appState.profile;
+      const p = appState.profile || {};
       document.getElementById('inputEmail').value = p.email || 'shriyanshgarg555@gmail.com';
       document.getElementById('inputPhone').value = p.phone || '+91 79748 71219';
       document.getElementById('inputLocation').value = p.location || 'Jaipur';
@@ -4503,7 +4558,7 @@
           if (ok) uploadedUrl = `./${mediaPath}`;
         }
 
-        if (uploadedUrl) {
+        if (uploadedUrl && isSafeUrl(uploadedUrl)) {
           resolvedResumeUrl = uploadedUrl;
           hasLocalResume = false;
         } else {
@@ -4513,6 +4568,14 @@
       } else if (resolvedResumeUrl && !selectedTypeOverride) {
         resumeMediaType = /\.(jpg|jpeg|png|webp)(\?.*)?$/i.test(resolvedResumeUrl) ? 'image' : 'pdf';
       }
+
+      if (resolvedResumeUrl && !isSafeUrl(resolvedResumeUrl)) {
+        resolvedResumeUrl = '';
+      }
+
+      const igVal = document.getElementById('inputInstagram').value.trim();
+      const ytVal = document.getElementById('inputYoutube').value.trim();
+      const bhVal = document.getElementById('inputBehance').value.trim();
 
       appState.profile = {
         ...appState.profile,
@@ -4529,9 +4592,9 @@
         resumeHeadline: document.getElementById('inputResumeHeadline').value.trim(),
         resumeEducation: document.getElementById('inputResumeEducation').value.trim(),
         resumeHighlights: document.getElementById('inputResumeHighlights').value.trim(),
-        instagram: document.getElementById('inputInstagram').value.trim(),
-        youtube: document.getElementById('inputYoutube').value.trim(),
-        behance: document.getElementById('inputBehance').value.trim()
+        instagram: isSafeUrl(igVal) ? igVal : '',
+        youtube: isSafeUrl(ytVal) ? ytVal : '',
+        behance: isSafeUrl(bhVal) ? bhVal : ''
       };
       persistPortfolioState();
       renderProfile();
@@ -4542,7 +4605,7 @@
 
     function getGitHubSyncConfig() {
       try {
-        const raw = localStorage.getItem(GITHUB_SYNC_KEY);
+        const raw = safeGetLocalStorage(GITHUB_SYNC_KEY);
         if (raw) {
           const parsed = JSON.parse(raw);
           return {
@@ -4589,6 +4652,7 @@
 
     function closeSettingsModal() {
       document.getElementById('settingsModal').classList.add('hidden');
+      document.getElementById('newPinInput').value = '';
     }
 
     async function saveAutomationAndPin(e) {
@@ -4601,7 +4665,7 @@
       const cloudName = document.getElementById('cldCloudInput').value.trim();
       const uploadPreset = document.getElementById('cldPresetInput').value.trim();
 
-      localStorage.setItem(GITHUB_SYNC_KEY, JSON.stringify({ owner, repo, token, cloudName, uploadPreset }));
+      safeSetLocalStorage(GITHUB_SYNC_KEY, JSON.stringify({ owner, repo, token, cloudName, uploadPreset }));
 
       const newPin = document.getElementById('newPinInput').value.trim();
       if (newPin && newPin.length >= 4 && newPin !== '1234') {
@@ -4743,7 +4807,7 @@
 
         const putRes = await fetch(apiUrl, { method: 'PUT', headers, body: JSON.stringify(putBody) });
         if (putRes.ok) {
-          showToast('✓ Live GitHub page updated! Refresh Incognito in ~45 sec.');
+          showToast('✓ Live GitHub page updated! Refresh in ~45 sec.');
           return true;
         } else {
           const errJson = await putRes.json().catch(() => ({}));
@@ -4794,16 +4858,17 @@
       card.className = 'group rounded-3xl bg-ivory border border-sand-300 shadow-card hover:shadow-hover card-lift overflow-hidden flex flex-col justify-between';
 
       let resolvedUrl = '';
-      if (proj.sourceType === 'embedded-data' && proj.embeddedDataUrl) {
+      if (proj.sourceType === 'embedded-data' && proj.embeddedDataUrl && isSafeUrl(proj.embeddedDataUrl)) {
         resolvedUrl = proj.embeddedDataUrl;
-      } else if (proj.sourceType === 'local') {
+      } else if (proj.sourceType === 'local' && dbInstance) {
         const blob = await getBlobFromIndexedDB(proj.id);
         if (blob) {
           resolvedUrl = URL.createObjectURL(blob);
           activeObjectUrls.push(resolvedUrl);
         }
       } else if (proj.sourceType === 'link') {
-        resolvedUrl = getSmartThumbnailUrl(proj);
+        const thumb = getSmartThumbnailUrl(proj);
+        if (thumb && isSafeUrl(thumb)) resolvedUrl = thumb;
       }
 
       const ratingBadge = `<span class="px-2 py-0.5 rounded-md bg-amber-400/95 text-espresso-900 text-[10px] font-bold shadow-sm">&#9733; ${(Number(proj.rating) || 4.8).toFixed(1)}</span>`;
@@ -4812,11 +4877,11 @@
 
       let mediaHTML = '';
       if (proj.mediaType === 'video') {
-        const videoPoster = proj.customThumbUrl || (proj.sourceType === 'link' ? resolvedUrl : '');
+        const videoPoster = (proj.customThumbUrl && isSafeUrl(proj.customThumbUrl)) ? proj.customThumbUrl : (proj.sourceType === 'link' ? resolvedUrl : '');
         if (videoPoster && (proj.sourceType === 'link' || proj.customThumbUrl)) {
           mediaHTML = `
-            <div class="relative aspect-video bg-espresso-900 overflow-hidden cursor-pointer" onclick="openLightbox('${proj.id}')">
-              <img src="${videoPoster}" alt="${escapeHTML(proj.title)}" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+            <div class="relative aspect-video bg-espresso-900 overflow-hidden cursor-pointer" onclick="openLightbox('${escapeHTML(proj.id)}')">
+              <img src="${escapeHTML(videoPoster)}" alt="${escapeHTML(proj.title)}" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
                 onerror="this.style.display='none'" />
               <div class="absolute inset-0 bg-espresso-900/35 flex items-center justify-center">
                 <div class="p-3.5 rounded-full bg-ivory/95 text-espresso-900 shadow-lg flex items-center justify-center group-hover:scale-110 transition-transform">
@@ -4828,8 +4893,8 @@
             </div>`;
         } else if (resolvedUrl) {
           mediaHTML = `
-            <div class="relative aspect-video bg-espresso-900 overflow-hidden cursor-pointer" onclick="openLightbox('${proj.id}')">
-              <video src="${resolvedUrl}#t=0.5" muted preload="metadata" class="w-full h-full object-cover opacity-90 group-hover:scale-105 transition-transform duration-500"></video>
+            <div class="relative aspect-video bg-espresso-900 overflow-hidden cursor-pointer" onclick="openLightbox('${escapeHTML(proj.id)}')">
+              <video src="${escapeHTML(resolvedUrl)}#t=0.5" muted preload="metadata" class="w-full h-full object-cover opacity-90 group-hover:scale-105 transition-transform duration-500"></video>
               <div class="absolute inset-0 bg-espresso-900/30 flex items-center justify-center">
                 <div class="p-3.5 rounded-full bg-ivory/95 text-espresso-900 shadow-lg flex items-center justify-center group-hover:scale-110 transition-transform">
                   <svg class="w-5 h-5 translate-x-0.5" fill="currentColor" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
@@ -4840,7 +4905,7 @@
             </div>`;
         } else {
           mediaHTML = `
-            <div class="relative aspect-video bg-espresso-900 flex flex-col items-center justify-center p-6 text-center cursor-pointer" onclick="openLightbox('${proj.id}')">
+            <div class="relative aspect-video bg-espresso-900 flex flex-col items-center justify-center p-6 text-center cursor-pointer" onclick="openLightbox('${escapeHTML(proj.id)}')">
               <div class="absolute top-3 left-3 flex flex-wrap items-center gap-1.5">${rankChip}${ratingBadge}${shootChip}</div>
               <div class="w-12 h-12 rounded-2xl bg-bronze-500/20 text-amber-300 flex items-center justify-center mb-2">
                 <svg class="w-6 h-6" fill="currentColor" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
@@ -4852,7 +4917,7 @@
       } else if (proj.mediaType === 'pdf' || proj.mediaType === 'zip') {
         const badgeLabel = proj.mediaType === 'zip' ? 'PROJECT ARCHIVE • ZIP' : 'PRINT DOSSIER • PDF';
         mediaHTML = `
-          <div class="relative aspect-video bg-sand-100 border-b border-sand-300 flex flex-col items-center justify-center p-6 text-center cursor-pointer group-hover:bg-bronze-100/60 transition-colors" onclick="openLightbox('${proj.id}')">
+          <div class="relative aspect-video bg-sand-100 border-b border-sand-300 flex flex-col items-center justify-center p-6 text-center cursor-pointer group-hover:bg-bronze-100/60 transition-colors" onclick="openLightbox('${escapeHTML(proj.id)}')">
             <div class="absolute top-3 left-3 flex flex-wrap items-center gap-1.5">${rankChip}${ratingBadge}</div>
             <div class="w-12 h-12 rounded-2xl bg-espresso-900 text-alabaster flex items-center justify-center font-serif font-bold text-base mb-2 shadow-sm">
               ${proj.mediaType === 'zip' ? 'ZIP' : 'PDF'}
@@ -4863,15 +4928,15 @@
       } else {
         if (resolvedUrl) {
           mediaHTML = `
-            <div class="relative aspect-video bg-sand-100 overflow-hidden cursor-pointer" onclick="openLightbox('${proj.id}')">
-              <img src="${resolvedUrl}" alt="${escapeHTML(proj.title)}" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+            <div class="relative aspect-video bg-sand-100 overflow-hidden cursor-pointer" onclick="openLightbox('${escapeHTML(proj.id)}')">
+              <img src="${escapeHTML(resolvedUrl)}" alt="${escapeHTML(proj.title)}" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
                 onerror="this.src='https://placehold.co/800x450/F4EFE6/8C6239?text=Design+Preview'" />
               <div class="absolute top-3 left-3 flex flex-wrap items-center gap-1.5">${rankChip}${ratingBadge}</div>
               ${proj.quality ? `<span class="absolute bottom-3 right-3 px-2.5 py-1 rounded-lg bg-espresso-900/80 text-alabaster text-[10px] font-bold">${escapeHTML(proj.quality.split('•')[0].trim())}</span>` : ''}
             </div>`;
         } else {
           mediaHTML = `
-            <div class="relative aspect-video bg-sand-100 flex items-center justify-center p-6 text-center cursor-pointer" onclick="openLightbox('${proj.id}')">
+            <div class="relative aspect-video bg-sand-100 flex items-center justify-center p-6 text-center cursor-pointer" onclick="openLightbox('${escapeHTML(proj.id)}')">
               <div class="absolute top-3 left-3 flex flex-wrap items-center gap-1.5">${rankChip}${ratingBadge}</div>
               <span class="font-serif text-lg font-bold text-espresso-800">${escapeHTML(proj.title)}</span>
             </div>`;
@@ -4898,12 +4963,12 @@
         <div class="pt-3 mt-3 border-t border-sand-200 flex items-center justify-between gap-2">
           ${ownerStatusBadge}
           <div class="flex items-center gap-1.5">
-            <button onclick="togglePinProjectToTop('${proj.id}')" title="Pin or Unpin in Top Showcase"
+            <button onclick="togglePinProjectToTop('${escapeHTML(proj.id)}')" title="Pin or Unpin in Top Showcase"
               class="px-2.5 py-1.5 rounded-lg ${proj.isFeaturedTop ? 'bg-amber-400 text-espresso-900' : 'bg-amber-50 hover:bg-amber-200 text-amber-900'} text-[11px] font-bold transition-colors">
               ${proj.isFeaturedTop ? '&#9733; Pinned Top' : '&#9734; Pin Top'}
             </button>
-            <button onclick="openProjectModal('${proj.id}')" class="px-3 py-1.5 rounded-lg bg-sand-100 hover:bg-sand-200 text-espresso-900 text-[11px] font-bold">Edit</button>
-            <button onclick="deleteProject('${proj.id}')" class="px-3 py-1.5 rounded-lg bg-red-50 hover:bg-red-600 hover:text-white text-red-700 text-[11px] font-bold transition-colors">Delete</button>
+            <button onclick="openProjectModal('${escapeHTML(proj.id)}')" class="px-3 py-1.5 rounded-lg bg-sand-100 hover:bg-sand-200 text-espresso-900 text-[11px] font-bold">Edit</button>
+            <button onclick="deleteProject('${escapeHTML(proj.id)}')" class="px-3 py-1.5 rounded-lg bg-red-50 hover:bg-red-600 hover:text-white text-red-700 text-[11px] font-bold transition-colors">Delete</button>
           </div>
         </div>
       ` : '';
@@ -4922,7 +4987,7 @@
             </div>
 
             <div>
-              <h3 onclick="openLightbox('${proj.id}')" class="font-serif text-xl sm:text-2xl font-bold text-espresso-900 group-hover:text-bronze-500 transition-colors cursor-pointer line-clamp-1">
+              <h3 onclick="openLightbox('${escapeHTML(proj.id)}')" class="font-serif text-xl sm:text-2xl font-bold text-espresso-900 group-hover:text-bronze-500 transition-colors cursor-pointer line-clamp-1">
                 ${escapeHTML(proj.title)}
               </h3>
               ${proj.quality ? `<p class="text-[11px] font-bold text-bronze-600 mt-0.5">${escapeHTML(proj.quality)}</p>` : ''}
@@ -4939,7 +5004,7 @@
         <div class="px-5 pb-5">
           <div class="flex items-center justify-between gap-2 pt-3 border-t border-sand-200">
             <span class="text-[11px] text-espresso-500 truncate max-w-[55%]">${escapeHTML(proj.software || '')}</span>
-            <button onclick="openLightbox('${proj.id}')" class="text-xs font-bold text-espresso-900 hover:text-bronze-500 transition-colors shrink-0">
+            <button onclick="openLightbox('${escapeHTML(proj.id)}')" class="text-xs font-bold text-espresso-900 hover:text-bronze-500 transition-colors shrink-0">
               ${escapeHTML(t('inspectStoryBtn'))} &rarr;
             </button>
           </div>
@@ -5196,7 +5261,7 @@
           copy.customThumbUrl = '';
         }
 
-        if (copy.sourceType === 'local') {
+        if (copy.sourceType === 'local' && dbInstance) {
           const blob = await getBlobFromIndexedDB(copy.id);
           if (blob) {
             const ext = (blob.name && blob.name.includes('.'))
@@ -5205,7 +5270,7 @@
 
             if (githubCfg && githubCfg.cloudName && githubCfg.uploadPreset && blob.size <= 98 * 1024 * 1024) {
               const cdnUrl = await uploadBlobToCloudinary(blob, `${copy.id}.${ext}`, githubCfg.cloudName, githubCfg.uploadPreset);
-              if (cdnUrl) {
+              if (cdnUrl && isSafeUrl(cdnUrl)) {
                 copy.sourceType = 'link';
                 copy.externalUrl = cdnUrl;
                 copy.embeddedDataUrl = '';
@@ -5259,7 +5324,7 @@
       const cfg = getGitHubSyncConfig();
       const isPublicVisitor = !isOwnerUnlocked;
       if (!isPublicVisitor) {
-        showToast('Scanning GitHub history for your 44 works...');
+        showToast('Scanning GitHub history for your works...');
       }
       try {
         const headers = { 'Accept': 'application/vnd.github+json' };
@@ -5294,7 +5359,7 @@
               renderExecutiveDossier();
               closeSettingsModal();
               if (!isPublicVisitor) {
-                showToast(`✓ Restored all ${parsed.projects.length} works! Click "Sync Live to GitHub" to lock them permanently.`);
+                showToast(`✓ Restored ${parsed.projects.length} works! Click "Sync Live to GitHub" to lock them permanently.`);
               }
               if (cfg.token) await pushHtmlOnlyToGitHub();
               return true;
@@ -5385,7 +5450,7 @@
         await renderGallery();
         renderSoftwareTeaser();
         renderExecutiveDossier();
-        showToast(`✓ All ${exportProjects.length} Project(s) Synced Live to GitHub! Refresh Incognito in ~45 sec.`);
+        showToast(`✓ All ${exportProjects.length} Project(s) Synced Live to GitHub! Refresh in ~45 sec.`);
         return true;
       } catch (err) {
         console.error('GitHub Sync Error:', err);
@@ -5434,6 +5499,7 @@
 
     function closeNotepadCodeModal() {
       document.getElementById('notepadCodeModal').classList.add('hidden');
+      document.getElementById('notepadSourceTextarea').value = '';
     }
 
     function copyFromNotepadTextarea() {
@@ -5461,6 +5527,16 @@
     }
 
     function copyTextFallback(text, successMsg) {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(() => showToast(successMsg)).catch(() => {
+          legacyCopy(text, successMsg);
+        });
+      } else {
+        legacyCopy(text, successMsg);
+      }
+    }
+
+    function legacyCopy(text, successMsg) {
       const temp = document.createElement('textarea');
       temp.value = text;
       temp.style.position = 'fixed';
@@ -5507,51 +5583,14 @@
     }
 
     // -----------------------------------------------------------------------
-    // KEYBOARD SHORTCUTS, SOURCE PROTECTION & AMBIENT CURSOR PARALLAX
+    // KEYBOARD SHORTCUTS, SCROLL PROGRESS & AMBIENT CURSOR PARALLAX
     // -----------------------------------------------------------------------
-    document.addEventListener('contextmenu', (e) => {
-      if (!isOwnerUnlocked) {
-        e.preventDefault();
-      }
-    });
-
-    document.addEventListener('copy', (e) => {
-      if (!isOwnerUnlocked) {
-        const tag = (e.target && e.target.tagName) || '';
-        if (tag !== 'INPUT' && tag !== 'TEXTAREA') {
-          e.preventDefault();
-        }
-      }
-    });
-
-    document.addEventListener('selectstart', (e) => {
-      if (!isOwnerUnlocked) {
-        const tag = (e.target && e.target.tagName) || '';
-        if (tag !== 'INPUT' && tag !== 'TEXTAREA' && tag !== 'SELECT') {
-          e.preventDefault();
-        }
-      }
-    });
-
     document.addEventListener('keydown', (e) => {
       const lbModal = document.getElementById('lightboxModal');
       if (lbModal && !lbModal.classList.contains('hidden')) {
         if (e.key === 'Escape') closeLightbox();
         else if (e.key === 'ArrowRight' && currentLightboxProjectId) navigateLightbox(1);
         else if (e.key === 'ArrowLeft' && currentLightboxProjectId) navigateLightbox(-1);
-      }
-
-      if (!isOwnerUnlocked) {
-        const keyLower = (e.key || '').toLowerCase();
-        const isCtrlOrCmd = e.ctrlKey || e.metaKey;
-        if (
-          e.key === 'F12' ||
-          (isCtrlOrCmd && (keyLower === 'u' || keyLower === 's')) ||
-          (isCtrlOrCmd && e.shiftKey && (keyLower === 'i' || keyLower === 'j' || keyLower === 'c'))
-        ) {
-          e.preventDefault();
-          e.stopPropagation();
-        }
       }
     });
 
@@ -5598,7 +5637,9 @@
       const staleToasts = document.getElementById('toastContainer');
       if (staleToasts) staleToasts.innerHTML = '';
 
-      // Instant 0ms synchronous first paint (no blocking await)
+      const savedLang = safeGetLocalStorage(STORAGE_LANG_KEY);
+      if (savedLang && I18N[savedLang]) currentLang = savedLang;
+
       loadPortfolioState();
       upgradeLegacyProjectCaptions();
       renderProfile();
@@ -5607,7 +5648,6 @@
       startTeaserAutoplay();
       initSignatureBackdropMotion();
 
-      // Background IndexedDB hydration & fallback history recovery
       initIndexedDB().then(() => {
         if (Array.isArray(appState.projects) && appState.projects.length > 0) {
           renderGallery();
@@ -5617,9 +5657,7 @@
 
       if (!Array.isArray(appState.projects) || appState.projects.length === 0) {
         recoverProjectsFromGitHubHistory().then((recovered) => {
-          if (recovered) {
-            updateWorksCounter();
-          }
+          if (recovered) updateWorksCounter();
         });
       }
     });
