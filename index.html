@@ -109,22 +109,21 @@
       0%, 100% { opacity: 0.55; }
       50% { opacity: 0.85; }
     }
-    @keyframes cutZoomPunch {
-  0% { opacity: 0.2; transform: scale(1.18); filter: contrast(1.12) saturate(1.2); }
-  100% { opacity: 1; transform: scale(1.02); filter: contrast(1.04) saturate(1.1); }
-}
-@keyframes cutWhipSlide {
-  0% { opacity: 0.25; transform: scale(1.08) translateX(3%); filter: saturate(1.25); }
-  100% { opacity: 1; transform: scale(1.01) translateX(-1%); filter: saturate(1.08); }
-}
-@keyframes reelImpactFlash {
-  0% { opacity: 0.6; }
-  100% { opacity: 0; }
-}
-.reel-fx-0 { animation: cutZoomPunch 1.5s ease-out forwards; }
-.reel-fx-1 { animation: cutWhipSlide 1.5s ease-out forwards; }
-.reel-fx-2 { animation: cutZoomPunch 1.5s ease-out forwards; }
-.reel-flash-fx { animation: reelImpactFlash 0.35s ease-out forwards; }
+    @keyframes reelZoomCut {
+      0% { opacity: 0.25; transform: scale(1.06) translate3d(-0.8%, 0, 0); filter: contrast(1.04) saturate(1.06); }
+      15% { opacity: 1; }
+      100% { opacity: 1; transform: scale(1.0) translate3d(0.8%, -0.5%, 0); filter: contrast(1.02) saturate(1.04); }
+    }
+    @keyframes reelFlashPulse {
+      0% { opacity: 0.45; }
+      100% { opacity: 0; }
+    }
+    .animate-reel-cut {
+      animation: reelZoomCut 1.75s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+    .animate-reel-flash {
+      animation: reelFlashPulse 0.45s ease-out forwards;
+    }
     .animate-solar-rotate {
       transform-origin: 420px 180px;
       animation: solarRotateSlow 68s linear infinite;
@@ -2701,173 +2700,453 @@
     // SOFTWARE-WISE & 25-SECOND AUTO-GENERATED MIX TRAILER ENGINE
     // -----------------------------------------------------------------------
     const SOFTWARE_CHAPTERS = [
-  {
-    key: 'All Mix',
-    badge: '24-SECOND VIDEO MIX REEL',
-    heading: '24-Second Continuous Video Showreel',
-    summary: 'Non-stop 24-second video reel with fast cuts, zoom punch, whip slide, and flash transitions (no PDFs).',
-    capabilities: ['Fast Cuts', 'Zoom & Whip Transitions', 'Flash Effects', 'Video Only'],
-    accent: 'from-bronze-600/80 via-espresso-900 to-black',
-    code: 'SG'
-  },
-  {
-    key: 'Premiere Pro',
-    badge: 'ADOBE PREMIERE PRO • VIDEO CUTS',
-    heading: '4K Video Edits, SFX & Color Grading',
-    summary: 'Commercial edits, sound effects, and LUT color grading.',
-    capabilities: ['4K Cutting', 'SFX & Audio', 'Color Grading'],
-    accent: 'from-indigo-950/75 via-espresso-900 to-black',
-    code: 'Pr'
-  },
-  {
-    key: 'After Effects',
-    badge: 'ADOBE AFTER EFFECTS • MOTION & FX',
-    heading: 'Keyframe Animation, Masking & Motion',
-    summary: 'Smooth keyframes, masking, and motion reveals.',
-    capabilities: ['Masking', 'Keyframes', 'Motion FX'],
-    accent: 'from-purple-950/75 via-espresso-900 to-black',
-    code: 'Ae'
-  }
-];
+      {
+        key: 'All Mix',
+        badge: '25-SECOND 15-VIDEO SHOWREEL MIX',
+        heading: '25-Second Cinema Showreel — All 15 Video Productions',
+        summary: 'A rapid 25-second cinema cut weaving uploaded video edits, self-shot camera films, speed ramps, and motion graphics with dynamic transitions and an evolving musical score.',
+        capabilities: ['Video Showreel Pacing', 'Cinema Zoom & Flash Cuts', 'Evolving Melodic Score', '4K UHD & Self-Shot'],
+        accent: 'from-bronze-600/80 via-espresso-900 to-black',
+        code: 'SG'
+      },
+      {
+        key: 'Illustrator',
+        badge: 'ADOBE ILLUSTRATOR • VECTOR CRAFT',
+        heading: 'Vector Brand Architecture, Logos & Precision Dielines',
+        summary: 'Mathematically balanced brand marks, custom Bezier typography, scalable vector emblems, and CMYK 300 DPI packaging dielines engineered for razor-sharp print and digital reproduction.',
+        capabilities: ['Brand Identity & Logo', 'Vector Pen & Bezier Craft', 'CMYK 300 DPI Die-Cut Packaging', 'Scalable Vector Systems'],
+        accent: 'from-amber-900/70 via-espresso-900 to-black',
+        code: 'Ai'
+      },
+      {
+        key: 'Photoshop',
+        badge: 'ADOBE PHOTOSHOP • COMPOSITING & BRUSH ART',
+        heading: 'Custom Brush Painting, Photo Compositing & Color Retouch',
+        summary: 'Editorial campaign posters, custom digital brushwork, multi-layer product compositing, lighting depth, studio retouching, and high-CTR thumbnail architecture crafted pixel by pixel.',
+        capabilities: ['Custom Brush & Texture Painting', 'Multi-Layer Photo Compositing', 'Color & Texture Retouch', 'Packaging Mockups'],
+        accent: 'from-sky-950/75 via-espresso-900 to-black',
+        code: 'Ps'
+      },
+      {
+        key: 'Premiere Pro',
+        badge: 'ADOBE PREMIERE PRO • CINEMA EDITING & SFX',
+        heading: 'High-Retention 4K Video Edits, SFX & Filmic LUT Grading',
+        summary: 'Rhythmic narrative storytelling, beat-synced commercial cuts, speed ramping, layered sound effects (SFX) & foley, and cinema-grade LUT color grading built to hold audience attention.',
+        capabilities: ['4K UHD Timeline Cutting', 'Layered Sound Effects (SFX)', 'Filmic LUT Color Grading', 'Speed Ramping & Beat-Sync'],
+        accent: 'from-indigo-950/75 via-espresso-900 to-black',
+        code: 'Pr'
+      },
+      {
+        key: 'After Effects',
+        badge: 'ADOBE AFTER EFFECTS • MASKING & KEYFRAMES',
+        heading: 'Precision Masking, Keyframe Animation & Brand Motion Reveals',
+        summary: 'Fluid graph-editor keyframe animations, rotoscope & shape masking, 3D camera tracking, kinetic typography, and broadcast motion graphics that bring static design to life.',
+        capabilities: ['Precision Masking & Rotoscoping', 'Keyframe Animation & Graph Editor', '3D Camera Tracking & Depth', 'Kinetic Typography'],
+        accent: 'from-purple-950/75 via-espresso-900 to-black',
+        code: 'Ae'
+      }
+    ];
 
-let currentTeaserIdx = 0;
-let mixSlideIdx = 0;
-let teaserAutoTimer = null;
-let trailerClockTimer = null;
-let isTeaserAutoplaying = true;
-const TRAILER_TOTAL_SEC = 24;
+    let currentTeaserIdx = 0;
+    let mixSlideIdx = 0;
+    let teaserAutoTimer = null;
+    let trailerClockTimer = null;
+    let isTeaserAutoplaying = true;
 
-function isVideoOnlyProject(p) {
-  if (!p || p.mediaType === 'pdf' || p.mediaType === 'image' || p.mediaType === 'zip') return false;
-  const pf = (p.primaryFolder || '').toLowerCase();
-  const cat = (p.category || '').toLowerCase();
-  return p.mediaType === 'video' || pf.includes('premiere') || pf.includes('after effects') || cat.includes('video') || cat.includes('motion') || cat.includes('color');
-}
+    let trailerAudioCtx = null;
+    let trailerBeatTimer = null;
+    let isTrailerAudioOn = false;
+    let trailerBeatStep = 0;
 
-function getAutoTrailerPlaylist() {
-  return (appState.projects || [])
-    .filter(isVideoOnlyProject)
-    .sort((a, b) => (Number(b.rating) || 4.6) - (Number(a.rating) || 4.6) || (a.order || 999) - (b.order || 999))
-    .slice(0, 16);
-}
+    function playCinematicTrailerCue(chapterKey, step) {
+      if (!trailerAudioCtx || !isTrailerAudioOn) return;
+      const now = trailerAudioCtx.currentTime;
+      const isCinemaMode = (chapterKey === 'All Mix' || chapterKey === 'Premiere Pro' || chapterKey === 'After Effects');
+      const movement = Math.floor(step / 4) % 4;
 
-function updateTrailerClockDisplay() {
-  const badge = document.getElementById('trailerTimerBadge');
-  const progress = document.getElementById('teaserProgressBar');
-  const sec = trailerElapsedSec % (TRAILER_TOTAL_SEC + 1);
-  if (badge) badge.textContent = `00:${String(sec).padStart(2, '0')} / 00:${TRAILER_TOTAL_SEC}`;
-  if (progress) progress.style.width = `${Math.max(4, (sec / TRAILER_TOTAL_SEC) * 100)}%`;
-}
+      if (isCinemaMode && step % 2 === 0) {
+        const subOsc = trailerAudioCtx.createOscillator();
+        const subGain = trailerAudioCtx.createGain();
+        subOsc.type = 'sine';
+        const bassNotes = [65.41, 58.27, 73.42, 49.00];
+        const rootBass = bassNotes[movement];
+        subOsc.frequency.setValueAtTime(step % 4 === 0 ? rootBass : rootBass * 0.85, now);
+        subOsc.frequency.exponentialRampToValueAtTime(36.71, now + 0.55);
 
-function regenerateAutoTrailerNow(newTitle = '') {
-  currentTeaserIdx = 0; mixSlideIdx = 0; trailerElapsedSec = 0;
-  updateTrailerClockDisplay(); renderSoftwareTeaser(); startTeaserAutoplay();
-  if (newTitle) showToast(`24s Video Trailer updated with "${newTitle}"!`);
-}
+        subGain.gain.setValueAtTime(0.0001, now);
+        subGain.gain.exponentialRampToValueAtTime(0.085, now + 0.04);
+        subGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.65);
 
-function selectTeaserChapter(key, fromAuto = false) {
-  const idx = SOFTWARE_CHAPTERS.findIndex(c => c.key === key);
-  if (idx !== -1) currentTeaserIdx = idx;
-  if (!fromAuto && teaserAutoTimer) {
-    clearInterval(teaserAutoTimer); teaserAutoTimer = null;
-    if (trailerClockTimer) clearInterval(trailerClockTimer); trailerClockTimer = null;
-    isTeaserAutoplaying = false;
-  }
-  renderSoftwareTeaser();
-}
+        subOsc.connect(subGain);
+        subGain.connect(trailerAudioCtx.destination);
+        subOsc.start(now);
+        subOsc.stop(now + 0.7);
+      }
 
-function nextTeaserChapter() {
-  const list = getAutoTrailerPlaylist();
-  if (SOFTWARE_CHAPTERS[currentTeaserIdx].key === 'All Mix' && list.length > 0) {
-    mixSlideIdx = (mixSlideIdx + 1) % list.length;
-  } else {
-    currentTeaserIdx = (currentTeaserIdx + 1) % SOFTWARE_CHAPTERS.length;
-  }
-  renderSoftwareTeaser();
-}
+      const movements = [
+        [
+          [261.63, 329.63, 392.00, 493.88],
+          [220.00, 261.63, 329.63, 392.00],
+          [174.61, 220.00, 261.63, 349.23],
+          [196.00, 246.94, 293.66, 392.00]
+        ],
+        [
+          [293.66, 349.23, 440.00, 523.25],
+          [246.94, 293.66, 392.00, 493.88],
+          [261.63, 329.63, 392.00, 523.25],
+          [220.00, 277.18, 329.63, 440.00]
+        ],
+        [
+          [174.61, 220.00, 261.63, 329.63],
+          [196.00, 246.94, 293.66, 349.23],
+          [220.00, 261.63, 329.63, 392.00],
+          [261.63, 329.63, 392.00, 493.88]
+        ],
+        [
+          [261.63, 392.00, 493.88, 587.33],
+          [220.00, 329.63, 440.00, 523.25],
+          [174.61, 261.63, 349.23, 440.00],
+          [196.00, 293.66, 392.00, 493.88]
+        ]
+      ];
 
-function toggleTeaserAutoplay() {
-  if (isTeaserAutoplaying) {
-    isTeaserAutoplaying = false;
-    if (teaserAutoTimer) clearInterval(teaserAutoTimer);
-    if (trailerClockTimer) clearInterval(trailerClockTimer);
-    teaserAutoTimer = null; trailerClockTimer = null;
-  } else {
-    startTeaserAutoplay();
-  }
-}
+      const activeProg = movements[movement];
+      const chord = activeProg[step % activeProg.length];
 
-function startTeaserAutoplay() {
-  if (teaserAutoTimer) clearInterval(teaserAutoTimer);
-  if (trailerClockTimer) clearInterval(trailerClockTimer);
-  isTeaserAutoplaying = true;
-  teaserAutoTimer = setInterval(() => { if (isTeaserAutoplaying) nextTeaserChapter(); }, 1500);
-  trailerClockTimer = setInterval(() => {
-    if (!isTeaserAutoplaying) return;
-    trailerElapsedSec = (trailerElapsedSec + 1) % (TRAILER_TOTAL_SEC + 1);
-    updateTrailerClockDisplay();
-  }, 1000);
-}
+      chord.forEach((freq, idx) => {
+        const osc = trailerAudioCtx.createOscillator();
+        const gain = trailerAudioCtx.createGain();
+        osc.type = idx === chord.length - 1 ? 'sine' : (isCinemaMode ? 'triangle' : 'sine');
+        osc.frequency.setValueAtTime(freq, now + idx * 0.08);
 
-function filterGalleryBySoftwareChapter() {
-  const ch = SOFTWARE_CHAPTERS[currentTeaserIdx];
-  selectSoftwareFolder(ch.key === 'All Mix' ? 'Self-Shot Originals' : `Adobe ${ch.key}`);
-  document.getElementById('softwareFoldersGrid')?.scrollIntoView({ behavior: 'smooth' });
-}
+        gain.gain.setValueAtTime(0.0001, now + idx * 0.08);
+        gain.gain.exponentialRampToValueAtTime(idx === chord.length - 1 ? 0.026 : 0.017, now + idx * 0.08 + 0.1);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + idx * 0.08 + 1.25);
 
-async function renderSoftwareTeaser() {
-  const ch = SOFTWARE_CHAPTERS[currentTeaserIdx];
-  const stage = document.getElementById('teaserVisualStage');
-  if (!stage) return;
-  document.getElementById('teaserBadge').textContent = ch.badge;
-  document.getElementById('teaserHeading').textContent = ch.heading;
-  document.getElementById('teaserSummary').textContent = ch.summary;
-  document.getElementById('teaserCapabilities').innerHTML = ch.capabilities.map(c => `<span class="px-2.5 py-1 rounded-lg bg-espresso-800 border border-espresso-600 text-sand-100 text-[11px] font-medium">${escapeHTML(c)}</span>`).join('');
+        osc.connect(gain);
+        gain.connect(trailerAudioCtx.destination);
+        osc.start(now + idx * 0.08);
+        osc.stop(now + idx * 0.08 + 1.3);
+      });
+    }
 
-  const list = getAutoTrailerPlaylist();
-  const isMix = ch.key === 'All Mix';
-  const filtered = isMix ? list : list.filter(p => (p.primaryFolder || '').toLowerCase().includes(ch.key.toLowerCase()));
-  const proj = filtered.length > 0 ? filtered[(isMix ? mixSlideIdx : currentTeaserIdx) % filtered.length] : null;
-  document.getElementById('teaserWorkCount').textContent = isMix && filtered.length > 0 ? `Cut ${String((mixSlideIdx % filtered.length) + 1).padStart(2, '0')} / ${String(filtered.length).padStart(2, '0')} • 24s` : `0${currentTeaserIdx + 1} / 0${SOFTWARE_CHAPTERS.length}`;
+    function toggleTrailerScoreAudio() {
+      if (isTrailerAudioOn) {
+        stopTrailerScoreAudio();
+      } else {
+        startTrailerScoreAudio();
+      }
+    }
 
-  const fxClass = `reel-fx-${mixSlideIdx % 3}`;
-  if (!proj) {
-    stage.innerHTML = `<div class="p-8 text-center text-alabaster">No video works found.</div>`;
-    return;
-  }
+    function startTrailerScoreAudio() {
+      try {
+        if (isPianoPlaying) stopAmbientPiano();
+        if (!trailerAudioCtx) {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          trailerAudioCtx = new AudioCtx();
+        }
+        if (trailerAudioCtx.state === 'suspended') {
+          trailerAudioCtx.resume();
+        }
+        isTrailerAudioOn = true;
+        updateTrailerAudioBtnUI();
+        const activeKey = SOFTWARE_CHAPTERS[currentTeaserIdx]?.key || 'All Mix';
+        playCinematicTrailerCue(activeKey, trailerBeatStep++);
+        if (trailerBeatTimer) clearInterval(trailerBeatTimer);
+        trailerBeatTimer = setInterval(() => {
+          if (!isTrailerAudioOn) return;
+          const k = SOFTWARE_CHAPTERS[currentTeaserIdx]?.key || 'All Mix';
+          playCinematicTrailerCue(k, trailerBeatStep++);
+        }, 1250);
+      } catch (e) {
+        showToast('Click once on the page to unlock cinematic trailer audio.', 'error');
+      }
+    }
 
-  let previewUrl = '';
-  if (proj.sourceType === 'local' && dbInstance) {
-    const b = await getBlobFromIndexedDB(proj.id);
-    if (b) { previewUrl = URL.createObjectURL(b); activeObjectUrls.push(previewUrl); }
-  } else if (proj.sourceType === 'link') {
-    previewUrl = getSmartThumbnailUrl(proj) || proj.externalUrl || '';
-  }
+    function stopTrailerScoreAudio() {
+      isTrailerAudioOn = false;
+      if (trailerBeatTimer) {
+        clearInterval(trailerBeatTimer);
+        trailerBeatTimer = null;
+      }
+      updateTrailerAudioBtnUI();
+    }
 
-  const isDirectVideo = /\.(mp4|webm|mov)(\?|$)/i.test(proj.externalUrl || '') || previewUrl.startsWith('blob:');
-  const mediaEl = isDirectVideo && previewUrl
-    ? `<video src="${escapeHTML(previewUrl)}" autoplay muted loop playsinline onerror="this.remove()" class="w-full h-full object-contain ${fxClass}"></video>`
-    : (previewUrl ? `<img src="${escapeHTML(previewUrl)}" alt="${escapeHTML(proj.title)}" onerror="this.remove()" class="w-full h-full object-contain ${fxClass}" />` : '');
+    function updateTrailerAudioBtnUI() {
+      const btn = document.getElementById('trailerAudioBtn');
+      if (!btn) return;
+      if (isTrailerAudioOn) {
+        btn.innerHTML = '&#128266; Score On';
+        btn.className = 'px-3 py-2 rounded-xl bg-amber-400 text-espresso-900 text-xs font-bold shadow-sm transition-colors';
+      } else {
+        btn.innerHTML = '&#128263; Trailer Score';
+        btn.className = 'px-3 py-2 rounded-xl bg-amber-400/20 border border-amber-400/40 text-amber-300 text-xs font-bold hover:bg-amber-400 hover:text-espresso-900 transition-colors';
+      }
+    }
 
-  stage.innerHTML = `
-    <div class="relative w-full h-full min-h-[300px] sm:min-h-[380px] flex items-center justify-center bg-black">
-      <div class="w-full h-full min-h-[300px] sm:min-h-[380px] bg-gradient-to-br ${ch.accent} flex flex-col items-center justify-center p-6 text-center">
-        <div class="w-16 h-16 rounded-2xl bg-white/10 border border-amber-400/40 flex items-center justify-center font-serif text-3xl font-bold text-amber-300 mb-2">&#9654;</div>
-        <p class="font-serif text-xl text-alabaster line-clamp-1">${escapeHTML(proj.title)}</p>
-      </div>
-      ${mediaEl}
-      <div class="absolute inset-0 bg-white/25 pointer-events-none reel-flash-fx"></div>
-      <div class="absolute inset-x-0 bottom-0 h-24 bg-gradient-to-t from-black/90 to-transparent pointer-events-none"></div>
-      <div class="absolute top-3 left-3 px-3 py-1 rounded-lg bg-black/75 text-[11px] font-bold text-amber-300">● 24s VIDEO REEL • ★ ${(Number(proj.rating) || 4.8).toFixed(1)}</div>
-      <div class="absolute bottom-3 left-4 right-4 flex items-center justify-between gap-2">
-        <h4 class="font-serif text-lg sm:text-xl font-bold text-white truncate">${escapeHTML(proj.title)}</h4>
-        <div class="flex gap-1.5 shrink-0">
-          <button type="button" onclick="nextTeaserChapter()" class="px-3 py-1.5 rounded-xl bg-white/15 text-white text-xs font-bold">Next &rsaquo;</button>
-          <button type="button" onclick="openLightbox('${escapeHTML(proj.id)}')" class="px-3.5 py-1.5 rounded-xl bg-alabaster text-espresso-900 text-xs font-bold">Open Full &rarr;</button>
-        </div>
-      </div>
-    </div>`;
-}
+    function getAutoTrailerPlaylist() {
+      const videosOnly = [...appState.projects]
+        .filter(p => {
+          const pf = (p.primaryFolder || '').toLowerCase();
+          return p.mediaType === 'video' || pf.includes('premiere') || pf.includes('after effects') || p.category === 'Video Editing' || p.category === 'Motion Graphics';
+        })
+        .sort((a, b) => {
+          const scoreA = (Number(a.rating) || 4.5) + (a.isSelfShot ? 0.4 : 0);
+          const scoreB = (Number(b.rating) || 4.5) + (b.isSelfShot ? 0.4 : 0);
+          return scoreB - scoreA || (a.order || 999) - (b.order || 999);
+        });
+
+      if (videosOnly.length > 0) {
+        return videosOnly.slice(0, 15);
+      }
+
+      return [...appState.projects]
+        .sort((a, b) => (Number(b.rating) || 4.5) - (Number(a.rating) || 4.5))
+        .slice(0, 15);
+    }
+
+    function updateTrailerClockDisplay() {
+      const badge = document.getElementById('trailerTimerBadge');
+      const progress = document.getElementById('teaserProgressBar');
+      const sec = trailerElapsedSec % (TRAILER_TOTAL_SEC + 1);
+      if (badge) {
+        badge.textContent = `00:${String(sec).padStart(2, '0')} / 00:${TRAILER_TOTAL_SEC}`;
+      }
+      if (progress && SOFTWARE_CHAPTERS[currentTeaserIdx].key === 'All Mix') {
+        progress.style.width = `${Math.max(6, (sec / TRAILER_TOTAL_SEC) * 100)}%`;
+      }
+    }
+
+    function regenerateAutoTrailerNow(newProjectTitle = '') {
+      currentTeaserIdx = 0;
+      mixSlideIdx = 0;
+      trailerElapsedSec = 0;
+      updateTrailerClockDisplay();
+      renderSoftwareTeaser();
+      startTeaserAutoplay();
+      if (newProjectTitle) {
+        showToast(`25s Mix Trailer regenerated with "${newProjectTitle}"!`);
+      }
+    }
+
+    function selectTeaserChapter(softwareKey, fromAuto = false) {
+      const idx = SOFTWARE_CHAPTERS.findIndex(c => c.key === softwareKey);
+      if (idx !== -1) currentTeaserIdx = idx;
+      if (!fromAuto && teaserAutoTimer) {
+        clearInterval(teaserAutoTimer);
+        teaserAutoTimer = null;
+        if (trailerClockTimer) clearInterval(trailerClockTimer);
+        trailerClockTimer = null;
+        isTeaserAutoplaying = false;
+        const autoBtn = document.getElementById('teaserAutoBtn');
+        if (autoBtn) autoBtn.innerHTML = '&#9654; Play 25s Trailer';
+      }
+      renderSoftwareTeaser();
+    }
+
+    function nextTeaserChapter() {
+      const playlist = getAutoTrailerPlaylist();
+      if (SOFTWARE_CHAPTERS[currentTeaserIdx].key === 'All Mix' && playlist.length > 0) {
+        mixSlideIdx = (mixSlideIdx + 1) % playlist.length;
+      } else {
+        currentTeaserIdx = (currentTeaserIdx + 1) % SOFTWARE_CHAPTERS.length;
+      }
+      renderSoftwareTeaser();
+    }
+
+    function toggleTeaserAutoplay() {
+      const btn = document.getElementById('teaserAutoBtn');
+      if (isTeaserAutoplaying) {
+        isTeaserAutoplaying = false;
+        if (teaserAutoTimer) clearInterval(teaserAutoTimer);
+        if (trailerClockTimer) clearInterval(trailerClockTimer);
+        teaserAutoTimer = null;
+        trailerClockTimer = null;
+        stopTrailerScoreAudio();
+        if (btn) btn.innerHTML = '&#9654; Play 25s Trailer';
+      } else {
+        startTeaserAutoplay();
+      }
+    }
+
+    function startTeaserAutoplay() {
+      if (teaserAutoTimer) clearInterval(teaserAutoTimer);
+      if (trailerClockTimer) clearInterval(trailerClockTimer);
+      isTeaserAutoplaying = true;
+      const btn = document.getElementById('teaserAutoBtn');
+      if (btn) btn.innerHTML = '&#10074;&#10074; Playing 25s';
+      teaserAutoTimer = setInterval(nextTeaserChapter, 1650);
+      trailerClockTimer = setInterval(() => {
+        if (!isTeaserAutoplaying) return;
+        trailerElapsedSec = (trailerElapsedSec + 1) % (TRAILER_TOTAL_SEC + 1);
+        updateTrailerClockDisplay();
+      }, 1000);
+    }
+
+    function filterGalleryBySoftwareChapter() {
+      const chapter = SOFTWARE_CHAPTERS[currentTeaserIdx];
+      if (chapter.key === 'All Mix') {
+        selectSoftwareFolder('Self-Shot Originals');
+      } else {
+        selectSoftwareFolder(`Adobe ${chapter.key}`);
+      }
+      const folderEl = document.getElementById('softwareFoldersGrid');
+      if (folderEl) folderEl.scrollIntoView({ behavior: 'smooth' });
+    }
+
+    async function renderSoftwareTeaser() {
+      const chapter = SOFTWARE_CHAPTERS[currentTeaserIdx];
+      const stage = document.getElementById('teaserVisualStage');
+      const badge = document.getElementById('teaserBadge');
+      const countEl = document.getElementById('teaserWorkCount');
+      const heading = document.getElementById('teaserHeading');
+      const summary = document.getElementById('teaserSummary');
+      const caps = document.getElementById('teaserCapabilities');
+      const progress = document.getElementById('teaserProgressBar');
+      if (!stage) return;
+
+      document.querySelectorAll('.teaser-tab').forEach(btn => {
+        if (btn.dataset.teaser === chapter.key) {
+          btn.className = 'teaser-tab px-3.5 py-2 rounded-xl text-xs font-bold transition-all bg-bronze-500 text-white shadow-sm';
+        } else {
+          btn.className = 'teaser-tab px-3.5 py-2 rounded-xl text-xs font-semibold transition-all bg-espresso-800 text-sand-200 hover:bg-espresso-600';
+        }
+      });
+
+      const allSorted = [...appState.projects].sort((a, b) => (Number(b.rating) || 4.5) - (Number(a.rating) || 4.5));
+      const trailerPlaylist = getAutoTrailerPlaylist();
+      const isMixMode = chapter.key === 'All Mix';
+
+      badge.textContent = chapter.badge;
+      countEl.textContent = isMixMode && trailerPlaylist.length > 0
+        ? `Cut ${String((mixSlideIdx % trailerPlaylist.length) + 1).padStart(2, '0')} / ${String(trailerPlaylist.length).padStart(2, '0')} • 25s Reel`
+        : `Chapter 0${currentTeaserIdx + 1} / 0${SOFTWARE_CHAPTERS.length}`;
+      heading.textContent = chapter.heading;
+      summary.textContent = chapter.summary;
+      if (!isMixMode && progress) {
+        progress.style.width = `${((currentTeaserIdx + 1) / SOFTWARE_CHAPTERS.length) * 100}%`;
+      }
+
+      caps.innerHTML = chapter.capabilities
+        .map(c => `<span class="px-2.5 py-1 rounded-lg bg-espresso-800 border border-espresso-600 text-sand-100 text-[11px] font-medium">${escapeHTML(c)}</span>`)
+        .join('');
+
+      let matchingProjects = isMixMode
+        ? trailerPlaylist
+        : allSorted.filter(p => (p.primaryFolder || '').toLowerCase().includes(chapter.key.toLowerCase()) || (p.software || '').toLowerCase().includes(chapter.key.toLowerCase()));
+
+      let featuredProject = null;
+      if (isMixMode && matchingProjects.length > 0) {
+        featuredProject = matchingProjects[mixSlideIdx % matchingProjects.length];
+      } else {
+        featuredProject = matchingProjects[currentTeaserIdx % Math.max(1, matchingProjects.length)] || matchingProjects[0];
+      }
+
+      if (featuredProject) {
+        let previewUrl = '';
+        if (featuredProject.sourceType === 'embedded-data' && featuredProject.embeddedDataUrl && isSafeUrl(featuredProject.embeddedDataUrl)) {
+          previewUrl = featuredProject.embeddedDataUrl;
+        } else if (featuredProject.sourceType === 'local' && dbInstance) {
+          const blob = await getBlobFromIndexedDB(featuredProject.id);
+          if (blob) {
+            previewUrl = URL.createObjectURL(blob);
+            activeObjectUrls.push(previewUrl);
+          }
+        } else if (featuredProject.sourceType === 'link') {
+          const thumb = getSmartThumbnailUrl(featuredProject) || featuredProject.externalUrl;
+          if (thumb && isSafeUrl(thumb)) previewUrl = thumb;
+        }
+
+        const isDirectVideoFile = featuredProject.mediaType === 'video' && (
+          featuredProject.sourceType === 'local' ||
+          featuredProject.sourceType === 'embedded-data' ||
+          /\.(mp4|webm|mov)(\?|$)/i.test(featuredProject.externalUrl || '')
+        );
+
+        const fallbackPosterHtml = `
+          <div class="w-full h-full min-h-[300px] sm:min-h-[380px] bg-gradient-to-br ${chapter.accent} flex flex-col items-center justify-center p-6 text-center">
+            <div class="w-16 h-16 rounded-2xl bg-white/10 border border-amber-400/40 flex items-center justify-center font-serif text-3xl font-bold text-amber-300 mb-3 shadow-lg">
+              ${featuredProject.mediaType === 'pdf' ? 'PDF' : featuredProject.mediaType === 'video' ? '&#9654;' : chapter.code}
+            </div>
+            <span class="text-xs font-bold uppercase tracking-widest text-amber-300">${escapeHTML(featuredProject.primaryFolder || featuredProject.category)}</span>
+            <p class="font-serif text-xl text-alabaster mt-1 max-w-md line-clamp-1">${escapeHTML(featuredProject.title)}</p>
+          </div>`;
+
+        let mediaHtml = '';
+        if (isDirectVideoFile && previewUrl) {
+          mediaHtml = `
+            <div class="relative w-full h-full min-h-[300px] sm:min-h-[380px] flex items-center justify-center bg-black">
+              ${fallbackPosterHtml}
+              <video src="${escapeHTML(previewUrl)}" autoplay muted loop playsinline onerror="this.remove()"
+                class="absolute inset-0 w-full h-full object-contain opacity-95 animate-reel-cut"></video>
+              <div class="absolute inset-0 bg-white/25 pointer-events-none animate-reel-flash"></div>
+            </div>`;
+        } else if (previewUrl) {
+          mediaHtml = `
+            <div class="relative w-full h-full min-h-[300px] sm:min-h-[380px] flex items-center justify-center bg-black">
+              ${fallbackPosterHtml}
+              <img src="${escapeHTML(previewUrl)}" alt="${escapeHTML(featuredProject.title)}" loading="lazy" decoding="async"
+                onerror="this.remove()"
+                class="absolute inset-0 w-full h-full object-contain opacity-95 animate-reel-cut" />
+              <div class="absolute inset-0 bg-white/25 pointer-events-none animate-reel-flash"></div>
+            </div>`;
+        } else {
+          mediaHtml = `
+            <div class="relative w-full h-full min-h-[300px] sm:min-h-[380px] flex items-center justify-center bg-black animate-reel-cut">
+              ${fallbackPosterHtml}
+              <div class="absolute inset-0 bg-white/20 pointer-events-none animate-reel-flash"></div>
+            </div>`;
+        }
+
+        const ratingStr = `★ ${(Number(featuredProject.rating) || 4.8).toFixed(1)}`;
+        const topLabel = isMixMode
+          ? `● 25s VIDEO SHOWREEL • CLIP ${String((mixSlideIdx % matchingProjects.length) + 1).padStart(2, '0')} OF ${String(matchingProjects.length).padStart(2, '0')} (${ratingStr})`
+          : `Featured ${escapeHTML(chapter.key)} (${ratingStr})`;
+
+        stage.innerHTML = `
+          ${mediaHtml}
+          <div class="absolute inset-0 bg-gradient-to-t from-black/90 via-black/25 to-black/25 pointer-events-none"></div>
+          <div class="absolute top-4 left-4 right-4 flex items-center justify-between gap-2">
+            <span class="px-3 py-1 rounded-lg bg-black/75 backdrop-blur-md border border-amber-400/30 text-[11px] font-bold text-amber-300">
+              ${topLabel}
+            </span>
+            <div class="flex items-center gap-1.5">
+              ${featuredProject.isSelfShot ? `<span class="px-2.5 py-1 rounded-lg bg-emerald-900/90 border border-emerald-400/40 text-[10px] font-bold text-emerald-200">&#127909; Original Shoot</span>` : ''}
+              ${featuredProject.quality ? `<span class="px-2.5 py-1 rounded-lg bg-black/75 text-[10px] font-bold text-alabaster">${escapeHTML(featuredProject.quality.split('•')[0].trim())}</span>` : ''}
+            </div>
+          </div>
+          <div class="absolute bottom-4 left-5 right-5 flex items-end justify-between gap-3">
+            <div class="min-w-0">
+              <span class="text-[10px] font-bold uppercase tracking-widest text-amber-300 block">${escapeHTML(featuredProject.primaryFolder || featuredProject.category)}</span>
+              <h4 class="font-serif text-xl sm:text-2xl font-bold text-white truncate">${escapeHTML(featuredProject.title)}</h4>
+              <p class="text-[11px] text-sand-300 truncate mt-0.5">${escapeHTML(featuredProject.software || '')}</p>
+            </div>
+            <div class="flex items-center gap-2 shrink-0">
+              <button type="button" onclick="nextTeaserChapter()" title="Next Reel Cut"
+                class="px-3 py-2 rounded-xl bg-white/15 hover:bg-white/25 text-white text-xs font-bold backdrop-blur-md transition-colors">
+                Next &rsaquo;
+              </button>
+              <button type="button" onclick="openLightbox('${escapeHTML(featuredProject.id)}')"
+                class="px-4 py-2 rounded-xl bg-alabaster hover:bg-amber-300 text-espresso-900 text-xs font-bold transition-colors">
+                Open Full Showreel &rarr;
+              </button>
+            </div>
+          </div>
+        `;
+      } else {
+        stage.innerHTML = `
+          <div class="w-full h-full min-h-[300px] sm:min-h-[380px] bg-gradient-to-br ${chapter.accent} p-8 flex flex-col items-center justify-center text-center relative">
+            <div class="w-20 h-20 rounded-3xl bg-white/10 border border-amber-400/40 flex items-center justify-center font-serif text-4xl font-bold text-amber-300 shadow-lg mb-4">
+              ${chapter.code}
+            </div>
+            <span class="text-[11px] font-bold uppercase tracking-[0.22em] text-amber-300/90">25-SECOND TRAILER STAGE</span>
+            <p class="font-serif text-xl sm:text-2xl text-alabaster mt-1 max-w-md">
+              ${escapeHTML(chapter.heading)}
+            </p>
+          </div>
+        `;
+      }
+    }
 
     // -----------------------------------------------------------------------
     // INTERNATIONAL 7-LANGUAGE TRANSLATIONS
